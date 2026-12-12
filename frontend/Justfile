@@ -1,0 +1,28 @@
+# Frontend component (React + Vite + MeshJS) — Slotstream dApp
+# Part of slotstream
+#
+# A consumer of the interface contract, like off-chain/: it reads
+# ../blueprint/plutus.json (optional; bundled at build time) and the shared
+# ../.env (CARDANO_NETWORK, INDEXER_URL). Its own settings live in
+# .env.local (copy .env.example). Never put an API key in it: everything
+# prefixed VITE_ ships to every visitor's browser.
+
+_install:
+    @if [ ! -d node_modules ] || [ package.json -nt node_modules ]; then npm install --no-fund --no-audit --loglevel=error; fi
+
+build: _install
+    @npm run --silent build
+
+test: _install
+    @npm run --silent test
+
+# Dev server on http://localhost:5173 against the network in ../.env.
+dev: _install
+    npm run dev
+
+# Serve the production build locally (same security headers as dev).
+preview: build
+    npm run preview
+
+clean:
+    @rm -rf node_modules dist src/blueprint.generated.ts

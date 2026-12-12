@@ -1,0 +1,5 @@
+node_modules
+dist
+src/blueprint.generated.ts
+.env.local
+*.tsbuildinfo

@@ -11,6 +11,7 @@ slotstream/
 ├── on-chain/                   # Aiken
 ├── off-chain/                  # MeshJS (TypeScript)
 ├── devnet/                     # Yaci DevKit (TypeScript)
+├── frontend/                   # React + MeshJS dApp (MUI, Ant Design, SweetAlert2)
 ├── blueprint/                  # CIP-57 Plutus blueprint (drop or build plutus.json here)
 ├── spec/                       # Protocol specification (plain Markdown)
 └── README.md
@@ -61,6 +62,16 @@ just -f off-chain/Justfile redeem <create-tx-hash>
 ```
 
 The library is pre-release and not audited: its behavior and script hashes may change between v0.x versions.
+
+## Frontend: React + MeshJS
+
+The `frontend/` directory holds the Slotstream dApp. It covers the dashboard, streams, milestone escrow and campaigns, and connects to wallets through CIP-30. It reads `blueprint/` and the root `.env` like any other consumer, and runs in a clearly labelled demo mode until `blueprint/deployment.json` exists. See [frontend/README.md](frontend/README.md).
+
+```bash
+just -f frontend/Justfile dev     # http://localhost:5173
+just build-frontend
+just test-frontend
+```
 
 ## Devnet: Yaci DevKit
 
