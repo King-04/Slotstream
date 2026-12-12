@@ -35,31 +35,6 @@ export function encAddress(bech32: string): Data {
 export const encAsset = (a: Asset): Data => mConStr0([a.policyId, a.assetName]);
 const encOptInt = (v: number | null): Data => (v === null ? mNone() : mSome(BigInt(v)));
 
-export type StreamFields = {
-  payer: string;
-  beneficiary: string;
-  asset: Asset;
-  total: bigint;
-  start: number;
-  cliff: number | null;
-  end: number;
-  claimed: bigint;
-  cancellable: boolean;
-};
-
-export const encStreamDatum = (s: StreamFields): Data =>
-  mConStr0([
-    encAddress(s.payer),
-    encAddress(s.beneficiary),
-    encAsset(s.asset),
-    s.total,
-    BigInt(s.start),
-    encOptInt(s.cliff),
-    BigInt(s.end),
-    s.claimed,
-    mBool(s.cancellable),
-  ]);
-
 export type EscrowFields = { client: string; payee: string; asset: Asset; milestones: Pick<Milestone, "amount" | "autoRelease" | "released">[] };
 
 export const encEscrowDatum = (e: EscrowFields): Data =>
@@ -95,8 +70,11 @@ export const encCampaignDatum = (c: CampaignFields): Data =>
 
 /** Redeemers, by validator. Constructor index = position in the PRD's list. */
 export const Redeemer = {
-  mint: { create: () => mConStr0([]), close: () => mConStr1([]) },
-  stream: { claim: (amount: bigint) => mConStr0([amount]), cancel: () => mConStr1([]) },
+  /** Both multivalidators: Create { seed: OutputReference } | Close. */
+  mint: {
+    create: (seedTx: string, seedIx: number) => mConStr0([mConStr0([seedTx, BigInt(seedIx)])]),
+    close: () => mConStr1([]),
+  },
   escrow: {
     approve: (i: number) => mConStr0([BigInt(i)]),
     autoRelease: (i: number) => mConStr1([BigInt(i)]),
@@ -199,21 +177,40 @@ const parse = (cbor: string): J | null => {
 
 export type AssetResolver = (policyId: string, assetName: string) => Asset;
 
-export function decStreamDatum(cbor: string, networkId: number, known: AssetResolver): StreamFields | null {
+/** A ContractsLibrary vesting datum (contracts-library/docs/vesting/spec.md §3.1). */
+export type VestingFields = {
+  beneficiaryPkh: string;
+  lockerPkh: string;
+  asset: Asset;
+  total: bigint;
+  start: number;
+  end: number;
+  recovery: number;
+};
+
+/** Decodes a single-asset vesting datum with key credentials; anything else is ignored. */
+export function decVestingDatum(cbor: string, known: AssetResolver): VestingFields | null {
   const f = con(parse(cbor) ?? undefined, 0);
-  if (!f || f.length !== 9) return null;
-  const payer = decAddress(f[0], networkId);
-  const beneficiary = decAddress(f[1], networkId);
-  const asset = decAsset(f[2], known);
-  const total = nonNeg(f[3]);
-  const start = posix(f[4]);
-  const cliff = optInt(f[5]);
-  const end = posix(f[6]);
-  const claimed = nonNeg(f[7]);
-  const cancellable = bool(f[8]);
-  if (!payer || !beneficiary || !asset || total === null || start === null || cliff === undefined || end === null || claimed === null || cancellable === null) return null;
-  if (total === 0n || claimed > total || end <= start) return null;
-  return { payer, beneficiary, asset, total, start, cliff, end, claimed, cancellable };
+  if (!f || f.length !== 6) return null;
+  const ben = con(f[0], 0);
+  const loc = con(f[1], 0);
+  const beneficiaryPkh = ben && ben.length === 1 ? bytes(ben[0], 28) : null;
+  const lockerPkh = loc && loc.length === 1 ? bytes(loc[0], 28) : null;
+  const list = f[2]?.list;
+  if (!beneficiaryPkh || !lockerPkh || !Array.isArray(list) || list.length !== 1) return null;
+  const va = con(list[0], 0);
+  if (!va || va.length !== 3) return null;
+  const policyId = bytes(va[0]);
+  const assetName = bytes(va[1]);
+  const total = nonNeg(va[2]);
+  const start = posix(f[3]);
+  const end = posix(f[4]);
+  const recovery = posix(f[5]);
+  if (policyId === null || assetName === null || total === null || total === 0n || start === null || end === null || recovery === null) return null;
+  if (end <= start || recovery <= end) return null;
+  const asset = policyId === "" && assetName === "" ? ADA : policyId.length === 56 ? known(policyId, assetName) : null;
+  if (!asset) return null;
+  return { beneficiaryPkh, lockerPkh, asset, total, start, end, recovery };
 }
 
 export function decEscrowDatum(cbor: string, networkId: number, known: AssetResolver): EscrowFields | null {

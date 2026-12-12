@@ -15,7 +15,7 @@ describe("demo service enforces protocol rules", () => {
   it("only the beneficiary can claim, and only what has vested", async () => {
     let t = 1_000_000;
     const svc = new MockSlotstreamService({ kv: kv(), clock: () => t, latencyMs: 0 });
-    const create = await svc.createStream(ama, { asset: ADA, amount: 100n, beneficiary: kofi.address, start: t, cliff: null, end: t + 100, cancellable: true });
+    const create = await svc.createStream(ama, { asset: ADA, amount: 100n, beneficiary: kofi.address, start: t, end: t + 100, recovery: t + 200 });
     expect(create.blockers).toEqual([]);
     await create.submit();
     const st = (await svc.listMine(kofi.address)).streams.find((s) => s.total === 100n)!;

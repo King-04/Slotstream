@@ -24,20 +24,20 @@ export type BundledBlueprint = {
 export type DeployedScript = {
   /** Applied (parameterised) script, CBOR hex. */
   code: string;
-  /** Script hash: the policy id for `mint`. */
+  /** Script hash: also the state-token policy id (escrow and campaign are multivalidators). */
   hash: string;
-  /** Bech32 script address (spending validators). */
-  address?: string;
-  /** Optional reference-script UTxO ("txhash#index") to keep transactions small. */
-  reference?: string;
+  /** Bech32 script address. */
+  address: string;
 };
 
+/** Written by `just deploy` (off-chain/src/cli.ts); same shape as off-chain's `Deployment`. */
 export type Deployment = {
   network: string;
   feeAddress: string;
   feeBps: { stream: number; escrow: number; campaign: number };
-  scripts: { mint: DeployedScript; stream: DeployedScript; escrow: DeployedScript; campaign: DeployedScript };
-  /** P1 redeemers the deployed validators implement. */
+  /** The ContractsLibrary Settings instance (pause switch) both validators read. */
+  settings: { policyId: string; tokenName: string; address: string };
+  scripts: { escrow: DeployedScript; campaign: DeployedScript; vesting: DeployedScript };
   features?: { autoRelease?: boolean; split?: boolean; topUp?: boolean; escrowCancel?: boolean };
 };
 
@@ -45,16 +45,15 @@ export type ChainReadiness =
   | { ready: true; deployment: Deployment; plutusVersion: "V3" }
   | { ready: false; reasons: string[] };
 
-const SCRIPT_NAMES = ["mint", "stream", "escrow", "campaign"] as const;
+const SCRIPT_NAMES = ["escrow", "campaign", "vesting"] as const;
 
-function checkScript(name: string, s: unknown, needsAddress: boolean, prefix: string): string[] {
+function checkScript(name: string, s: unknown, prefix: string): string[] {
   const errs: string[] = [];
   const d = s as Partial<DeployedScript> | undefined;
   if (!d || typeof d !== "object") return [`deployment.json has no "${name}" script`];
   if (typeof d.code !== "string" || !isHex(d.code) || d.code.length < 20) errs.push(`${name}.code is not CBOR hex`);
   if (typeof d.hash !== "string" || !isHex(d.hash, 28)) errs.push(`${name}.hash must be 28 bytes of hex`);
-  if (needsAddress && (typeof d.address !== "string" || !d.address.startsWith(prefix))) errs.push(`${name}.address must be a ${prefix}… script address`);
-  if (d.reference !== undefined && !/^[0-9a-f]{64}#\d{1,4}$/.test(d.reference)) errs.push(`${name}.reference must look like <txhash>#<index>`);
+  if (typeof d.address !== "string" || !d.address.startsWith(prefix)) errs.push(`${name}.address must be a ${prefix}… script address`);
   return errs;
 }
 
@@ -66,15 +65,16 @@ export function chainReadiness(): ChainReadiness {
   const d = bundledDeployment as Deployment | null;
   if (!d) {
     reasons.push(
-      bundledBlueprint && bundledBlueprint.validators.some((v) => /stream\.|escrow\.|campaign\./.test(v.title))
-        ? "The blueprint has Slotstream validators but no blueprint/deployment.json yet (run the deploy step)."
-        : "The Slotstream validators aren't built yet (blueprint/plutus.json only has the cardano-init example).",
+      bundledBlueprint && bundledBlueprint.validators.some((v) => /escrow\.|campaign\./.test(v.title))
+        ? "The validators are built but not deployed yet: run `just deploy` (writes blueprint/deployment.json)."
+        : "No blueprint/deployment.json yet: build on-chain, then run `just deploy`.",
     );
     return { ready: false, reasons };
   }
   if (d.network !== config.network) reasons.push(`deployment.json is for ${d.network}, but ../.env selects ${config.network}.`);
   const prefix = config.network === "mainnet" ? "addr1" : "addr_test1";
-  for (const n of SCRIPT_NAMES) reasons.push(...checkScript(n, d.scripts?.[n], n !== "mint", prefix));
+  for (const n of SCRIPT_NAMES) reasons.push(...checkScript(n, d.scripts?.[n], prefix));
+  if (!d.settings || !/^[0-9a-f]{56}$/.test(d.settings.policyId ?? "")) reasons.push("deployment.json has no Settings reference.");
   if (!config.fee.address) reasons.push(config.fee.addressError ?? "No fee address in deployment.json.");
   return reasons.length ? { ready: false, reasons } : { ready: true, deployment: d, plutusVersion: "V3" };
 }

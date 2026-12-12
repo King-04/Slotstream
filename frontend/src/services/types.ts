@@ -40,9 +40,9 @@ export type NewStreamInput = {
   amount: bigint;
   beneficiary: string;
   start: number;
-  cliff: number | null;
   end: number;
-  cancellable: boolean;
+  /** When the payer may recover unclaimed funds (must be after `end`). */
+  recovery: number;
   label?: string;
 };
 
@@ -93,7 +93,7 @@ export interface SlotstreamService {
 
   createStream(w: ConnectedWallet, input: NewStreamInput): Promise<PreparedTx>;
   claim(w: ConnectedWallet, s: Stream, amount: bigint): Promise<PreparedTx>;
-  cancelStream(w: ConnectedWallet, s: Stream): Promise<PreparedTx>;
+  recoverStream(w: ConnectedWallet, s: Stream): Promise<PreparedTx>;
 
   createEscrow(w: ConnectedWallet, input: NewEscrowInput): Promise<PreparedTx>;
   approveMilestone(w: ConnectedWallet, e: Escrow, index: number): Promise<PreparedTx>;

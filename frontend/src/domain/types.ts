@@ -31,7 +31,10 @@ export type PositionRef = {
 
 // ----------------------------------------------------------------- Stream
 
-/** `stream` datum: payer, beneficiary, asset, total, start, cliff, end, claimed, cancellable. */
+/**
+ * A ContractsLibrary linear-vesting position (contracts-library/docs/vesting).
+ * Its datum is immutable: `claimed` is derived from what is still locked.
+ */
 export type Stream = PositionRef & {
   kind: "stream";
   payer: string; // bech32 address
@@ -39,10 +42,12 @@ export type Stream = PositionRef & {
   asset: Asset;
   total: bigint;
   start: number;
+  /** ContractsLibrary vesting has no cliff; kept for the meter, always null on chain. */
   cliff: number | null;
   end: number;
   claimed: bigint;
-  cancellable: boolean;
+  /** After this time the payer (the vesting "locker") may recover whatever is unclaimed. */
+  recovery: number;
   /** Set when a stream was opened by an escrow approval or a campaign allocation. */
   origin?: { kind: "escrow" | "campaign"; id: string };
   /** Off-chain label (transaction metadata); never trusted for logic. */

@@ -9,7 +9,7 @@ import {
   YaciProvider,
 } from "@meshsdk/core";
 
-import { GiftCardContract } from "./contract.js";
+import { SlotstreamContract, type Deployment } from "./slotstream.js";
 import { chainTime, ProtocolSettings, type SettingsDeployment } from "./settings.js";
 
 // Node-only helpers: reading configuration from the environment, persisting the
@@ -199,33 +199,43 @@ export async function createWalletFromEnv(env: GiftCardEnv): Promise<{
   return { wallet, provider };
 }
 
+/** Where `just deploy` writes the deployed instance (read by the frontend too). */
+export const SLOTSTREAM_DEPLOYMENT_FILE = "../blueprint/deployment.json";
+
+export function loadSlotstreamDeployment(path = SLOTSTREAM_DEPLOYMENT_FILE): Deployment | null {
+  if (!existsSync(path)) return null;
+  return JSON.parse(readFileSync(path, "utf-8")) as Deployment;
+}
+
 /**
- * Wire up the provider, the wallet, the Settings instance in `deployment`, and
- * a GiftCardContract gated by it. Backend convenience; a frontend constructs
- * ProtocolSettings / GiftCardContract directly with its own wallet.
+ * Wire up the provider, the wallet, the Settings instance and a
+ * SlotstreamContract for a deployed instance. Backend convenience; a frontend
+ * constructs SlotstreamContract directly with its own (browser) wallet.
  */
-export async function createGiftCardContractFromEnv(options: {
+export async function createSlotstreamFromEnv(options: {
   env: GiftCardEnv;
-  deployment: SettingsDeployment;
+  settingsDeployment: SettingsDeployment;
+  deployment: Deployment;
 }): Promise<{
-  contract: GiftCardContract;
+  contract: SlotstreamContract;
   settings: ProtocolSettings;
   wallet: MeshWallet;
   provider: ChainProvider;
+  network: NetworkInput;
 }> {
-  const { env, deployment } = options;
+  const { env } = options;
   const { wallet, provider } = await createWalletFromEnv(env);
   const network = await resolveNetwork(env, provider);
+  const settings = new ProtocolSettings({ provider, wallet, network, deployment: options.settingsDeployment });
+  const contract = new SlotstreamContract({ provider, network, wallet, deployment: options.deployment });
+  return { contract, settings, wallet, provider, network };
+}
 
-  const settings = new ProtocolSettings({ provider, wallet, network, deployment });
-  const contract = new GiftCardContract({
-    provider,
-    network,
-    wallet,
-    settings: settings.ref,
-  });
-
-  return { contract, settings, wallet, provider };
+/** Settings only (used before a Slotstream deployment exists). */
+export async function createSettingsFromEnv(env: GiftCardEnv, deployment: SettingsDeployment) {
+  const { wallet, provider } = await createWalletFromEnv(env);
+  const network = await resolveNetwork(env, provider);
+  return { settings: new ProtocolSettings({ provider, wallet, network, deployment }), wallet, provider, network };
 }
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));

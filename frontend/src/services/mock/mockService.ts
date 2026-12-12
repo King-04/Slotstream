@@ -1,5 +1,5 @@
 import { ADA, type Asset, type Campaign, type Escrow, type Stream } from "../../domain/types";
-import { claimableAt, cancelSplit, DAY_MS } from "../../domain/vesting";
+import { claimableAt, DAY_MS } from "../../domain/vesting";
 import type { AllocationLine } from "../../domain/campaign";
 import { config } from "../../config/env";
 import { samePaymentKey, shortAddress } from "../../lib/address";
@@ -23,7 +23,7 @@ import { storage } from "../../lib/storage";
 // UI can't drift from the protocol while the on-chain code is being written.
 // State lives in localStorage; it holds no secrets.
 
-type State = { version: 1; streams: Stream[]; escrows: Escrow[]; campaigns: Campaign[]; fees: Record<string, string> };
+type State = { version: 2; streams: Stream[]; escrows: Escrow[]; campaigns: Campaign[]; fees: Record<string, string> };
 
 export type KV = { getItem(k: string): string | null; setItem(k: string, v: string): void; removeItem(k: string): void };
 
@@ -43,23 +43,23 @@ function seed(now: number): State {
   const ref = () => ({ id: id(), txHash: randomHex(32), outputIndex: 0 });
   const campaignId = id();
   return {
-    version: 1,
+    version: 2,
     fees: {},
     streams: [
       {
         kind: "stream", ...ref(), payer: ama, beneficiary: kofi, asset: ADA,
         total: 1_200_000_000n, start: now - 10 * DAY_MS, cliff: null, end: now + 20 * DAY_MS,
-        claimed: 250_000_000n, cancellable: true, label: "Monthly retainer — design",
+        claimed: 250_000_000n, recovery: now + 50 * DAY_MS, label: "Monthly retainer — design",
       },
       {
         kind: "stream", ...ref(), payer: lumen, beneficiary: kofi, asset: lmn,
-        total: 5_000n, start: now - 12 * DAY_MS, cliff: now + 18 * DAY_MS, end: now + 108 * DAY_MS,
-        claimed: 0n, cancellable: false, label: "LP rewards, epoch 1",
+        total: 5_000n, start: now + 18 * DAY_MS, cliff: null, end: now + 108 * DAY_MS,
+        claimed: 0n, recovery: now + 138 * DAY_MS, label: "LP rewards, epoch 1",
       },
       {
         kind: "stream", ...ref(), payer: ama, beneficiary: esi, asset: ADA,
         total: 38_000_000n, start: now - 2 * DAY_MS, cliff: null, end: now + 5 * DAY_MS,
-        claimed: 0n, cancellable: false, origin: { kind: "campaign", id: campaignId }, label: "Clip payout · 19k views",
+        claimed: 0n, recovery: now + 35 * DAY_MS, origin: { kind: "campaign", id: campaignId }, label: "Clip payout · 19k views",
       },
     ],
     escrows: [
@@ -97,7 +97,7 @@ export class MockSlotstreamService implements SlotstreamService {
     this.kv = opts.kv ?? (storage);
     this.clock = opts.clock ?? (() => Date.now());
     this.latency = opts.latencyMs ?? LATENCY_MS;
-    this.key = `slotstream.demo.v1.${config.network}`;
+    this.key = `slotstream.demo.v2.${config.network}`;
   }
 
   // -------------------------------------------------------------- storage
@@ -107,7 +107,7 @@ export class MockSlotstreamService implements SlotstreamService {
     if (raw) {
       try {
         const s = JSON.parse(raw, reviver) as State;
-        if (s.version === 1 && Array.isArray(s.streams)) return s;
+        if (s.version === 2 && Array.isArray(s.streams)) return s;
       } catch {
         /* fall through to a fresh seed */
       }
@@ -193,7 +193,7 @@ export class MockSlotstreamService implements SlotstreamService {
     const stream: Stream = {
       kind: "stream", id: randomHex(32), txHash: randomHex(32), outputIndex: 0,
       payer: w.address, beneficiary: i.beneficiary, asset: i.asset, total: i.amount,
-      start: i.start, cliff: i.cliff, end: i.end, claimed: 0n, cancellable: i.cancellable, label: i.label,
+      start: i.start, cliff: null, end: i.end, claimed: 0n, recovery: i.recovery, label: i.label,
     };
     return this.prepare(
       "Create stream",
@@ -201,14 +201,13 @@ export class MockSlotstreamService implements SlotstreamService {
         { label: "Beneficiary", value: i.beneficiary, mono: true },
         { label: "Streams", value: amt(i.amount, i.asset), mono: true },
         dateRow("Starts", i.start),
-        ...(i.cliff ? [dateRow("Cliff", i.cliff)] : []),
         dateRow("Fully vested", i.end),
-        { label: "Payer can cancel", value: i.cancellable ? "Yes" : "No" },
+        dateRow("You can recover unclaimed funds after", i.recovery),
         ...rows,
       ],
       (s) => {
         if (!(i.start < i.end)) throw new DemoError("The end must be after the start.");
-        if (i.cliff !== null && (i.cliff < i.start || i.cliff > i.end)) throw new DemoError("The cliff must fall between start and end.");
+        if (!(i.recovery > i.end)) throw new DemoError("The recovery date must be after the end.");
         if (samePaymentKey(i.beneficiary, w.address)) throw new DemoError("You can't stream to your own wallet.");
         this.chargeFee(s, i.asset, fee);
         s.streams.unshift(stream);
@@ -239,23 +238,21 @@ export class MockSlotstreamService implements SlotstreamService {
     );
   }
 
-  async cancelStream(w: ConnectedWallet, st: Stream) {
-    const { toBeneficiary, toPayer } = cancelSplit(st, this.clock());
+  async recoverStream(w: ConnectedWallet, st: Stream) {
+    const left = st.total - st.claimed;
     return this.prepare(
-      "Cancel stream",
+      "Recover unclaimed funds",
       [
-        { label: "Beneficiary receives (vested, unclaimed)", value: amt(toBeneficiary, st.asset), mono: true },
-        { label: "Returns to you", value: amt(toPayer, st.asset), mono: true, emphasis: "total" },
-        { label: "After this", value: "The stream ends and can't be restarted" },
+        { label: "Returns to you", value: amt(left, st.asset), mono: true, emphasis: "total" },
+        { label: "After this", value: "The stream is closed" },
       ],
-      (s) => {
+      (s, now) => {
         const cur = s.streams.find((x) => x.id === st.id);
         if (!cur) throw new DemoError("This stream no longer exists.");
         this.requireSigner(w, cur.payer, "payer");
-        if (!cur.cancellable) throw new DemoError("This stream was created as non-cancellable.");
+        if (now <= cur.recovery) throw new DemoError("You can recover only after the recovery date.");
         s.streams = s.streams.filter((x) => x.id !== cur.id);
       },
-      "Amounts are recalculated at the moment the transaction is valid, so the split can shift slightly toward the beneficiary.",
     );
   }
 
@@ -407,7 +404,7 @@ export class MockSlotstreamService implements SlotstreamService {
             s.streams.unshift({
               kind: "stream", id: randomHex(32), txHash: cur.txHash, outputIndex: 0, payer: cur.owner,
               beneficiary: l.submission.payoutAddress, asset: cur.asset, total: l.amount, start: now, cliff: null,
-              end: now + cur.vestDays * DAY_MS, claimed: 0n, cancellable: false,
+              end: now + cur.vestDays * DAY_MS, claimed: 0n, recovery: now + cur.vestDays * DAY_MS + 30 * DAY_MS,
               origin: { kind: "campaign", id: cur.id }, label: `${cur.title} payout`,
             });
           }
