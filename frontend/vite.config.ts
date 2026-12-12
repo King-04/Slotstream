@@ -2,6 +2,7 @@
 import { defineConfig, loadEnv, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import { nodePolyfills } from "vite-plugin-node-polyfills";
+import { submissionsMiddleware } from "./server/submissions";
 
 // ---------------------------------------------------------------------------
 // Configuration seams
@@ -112,13 +113,90 @@ function cspPlugin(prodCsp: string, devCsp: string, embed: boolean): Plugin {
   };
 }
 
+// ---------------------------------------------------------------------------
+// Chain API proxy (`just frontend`)
+//
+// The preprod provider key (DEMETER_API_KEY or BLOCKFROST_PROJECT_ID, no VITE_
+// prefix) is read from frontend/.env.local by this Node process only. The
+// browser talks to /chain-api on its own origin; the dev/preview server adds
+// the key on the way out. Only the reads and the two POSTs Mesh needs are
+// forwarded.
+// ---------------------------------------------------------------------------
+
+type Upstream = { target: string; headers: Record<string, string>; label: string };
+
+function chainUpstream(env: Record<string, string>, network: string): Upstream | null {
+  const demeter = (env.DEMETER_API_KEY ?? "").trim();
+  const blockfrost = (env.BLOCKFROST_PROJECT_ID ?? "").trim();
+  if (demeter) {
+    if (!/^[A-Za-z0-9_-]{8,128}$/.test(demeter)) throw new Error("DEMETER_API_KEY in frontend/.env.local has unexpected characters");
+    return { target: `https://${demeter}.cardano-${network}.blockfrost-m1.demeter.run/api/v0`, headers: {}, label: "Demeter" };
+  }
+  if (blockfrost) {
+    if (!/^[A-Za-z0-9]{8,64}$/.test(blockfrost)) throw new Error("BLOCKFROST_PROJECT_ID in frontend/.env.local has unexpected characters");
+    return { target: `https://cardano-${network}.blockfrost.io/api/v0`, headers: { project_id: blockfrost }, label: "Blockfrost" };
+  }
+  return null;
+}
+
+const CHAIN_PREFIX = "/chain-api";
+const ALLOWED_POSTS = new Set(["/tx/submit", "/utils/txs/evaluate"]);
+
+function chainGuard(): (req: import("node:http").IncomingMessage, res: import("node:http").ServerResponse, next: () => void) => void {
+  return (req, res, next) => {
+    const path = (req.url ?? "").split("?")[0]!;
+    if (!path.startsWith(CHAIN_PREFIX + "/")) return next();
+    const rest = path.slice(CHAIN_PREFIX.length);
+    const ok = (req.method === "GET" && /^\/[A-Za-z0-9/_.-]{1,300}$/.test(rest) && !rest.includes("..")) || (req.method === "POST" && ALLOWED_POSTS.has(rest));
+    if (!ok) {
+      res.statusCode = 403;
+      res.end("Not forwarded");
+      return;
+    }
+    // The browser's origin and cookies stay on this side of the proxy.
+    delete req.headers.cookie;
+    delete req.headers.origin;
+    delete req.headers.referer;
+    next();
+  };
+}
+
+function localServerPlugin(upstream: Upstream | null, network: string): Plugin {
+  const api = upstream
+    ? submissionsMiddleware({
+        file: ".data/submissions.json",
+        network: network as "preview" | "preprod" | "mainnet",
+        chainGet: async (path) => {
+          const res = await fetch(`${upstream.target}/${path}`, { headers: upstream.headers });
+          if (res.status === 404) return [];
+          if (!res.ok) throw new Error(`Chain API ${res.status}`);
+          return res.json();
+        },
+      })
+    : null;
+  const install = (mw: { use: (fn: never) => void }) => {
+    mw.use(chainGuard() as never);
+    if (api) mw.use(api as never);
+  };
+  return {
+    name: "slotstream-local-server",
+    configureServer(server) {
+      install(server.middlewares);
+      if (upstream) server.config.logger.info(`  chain API → ${upstream.label} (${network}) via ${CHAIN_PREFIX}; key stays server-side`);
+    },
+    configurePreviewServer(server) {
+      install(server.middlewares);
+    },
+  };
+}
+
 export default defineConfig(({ mode }) => {
   const shared = loadEnv(mode, "..", ""); // ../.env — read, not exposed wholesale
   const local = loadEnv(mode, ".", "VITE_"); // frontend/.env*.local
   const merged = { ...local, INDEXER_URL: shared.INDEXER_URL ?? "" };
   assertNoSecrets(merged);
 
-  const network = (shared.CARDANO_NETWORK || "preview").trim();
+  const network = (shared.CARDANO_NETWORK || "preprod").trim();
   if (!(NETWORKS as readonly string[]).includes(network)) {
     throw new Error(`CARDANO_NETWORK in ../.env must be one of ${NETWORKS.join(", ")}`);
   }
@@ -130,6 +208,24 @@ export default defineConfig(({ mode }) => {
     origin(local.VITE_SUBMISSIONS_API_URL),
   ].filter((o): o is string => o !== null);
 
+  // Server-only settings from frontend/.env.local (never `define`d into the bundle).
+  const serverOnly = loadEnv(mode, ".", ["DEMETER_", "BLOCKFROST_"]);
+  const upstream = chainUpstream(serverOnly, network);
+  const proxy = upstream
+    ? {
+        [CHAIN_PREFIX]: {
+          target: upstream.target,
+          changeOrigin: true,
+          secure: true,
+          rewrite: (p: string) => p.slice(CHAIN_PREFIX.length),
+          headers: upstream.headers,
+        },
+      }
+    : undefined;
+  // With the proxy running, the app talks to its own origin by default.
+  const chainApiUrl = local.VITE_CHAIN_API_URL || (upstream ? CHAIN_PREFIX : "");
+  const submissionsApiUrl = local.VITE_SUBMISSIONS_API_URL || (upstream ? "/api" : "");
+
   const embed = local.VITE_EMBED === "1";
   const prodCsp = contentSecurityPolicy(connectOrigins, false);
   const devCsp = contentSecurityPolicy(connectOrigins, true);
@@ -140,18 +236,22 @@ export default defineConfig(({ mode }) => {
       // Mesh's dependency tree expects Buffer/process/stream in the browser.
       nodePolyfills({ include: ["buffer", "process", "stream", "util"], globals: { Buffer: true, process: true } }),
       cspPlugin(prodCsp, devCsp, embed),
+      localServerPlugin(upstream, network),
     ],
     base: embed ? "./" : "/",
     define: {
       __CARDANO_NETWORK__: JSON.stringify(network),
       __INDEXER_URL__: JSON.stringify(indexerUrl),
+      "import.meta.env.VITE_CHAIN_API_URL": JSON.stringify(chainApiUrl),
+      "import.meta.env.VITE_SUBMISSIONS_API_URL": JSON.stringify(submissionsApiUrl),
     },
     build: {
       target: "es2022",
       sourcemap: false,
       chunkSizeWarningLimit: 4000,
     },
-    server: { port: 5173, strictPort: false },
+    server: { port: 5173, strictPort: false, proxy },
+    preview: { port: 4173, strictPort: false, proxy },
     test: {
       environment: "node",
       include: ["src/**/*.test.ts"],

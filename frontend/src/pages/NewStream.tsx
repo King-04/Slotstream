@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Alert, Box, Button, Chip, FormControlLabel, Stack, Switch, TextField, Typography } from "@mui/material";
+import { Alert, Box, Button, Chip, Stack, TextField, Typography } from "@mui/material";
 import { ADA, type Asset } from "../domain/types";
 import { DAY_MS } from "../domain/vesting";
 import { protocolFee, bpsToPercent } from "../domain/fees";
@@ -18,10 +18,11 @@ import { SlotMeter, MeterLegend } from "../components/SlotMeter";
 
 const roundToHour = (ms: number) => Math.ceil(ms / 3_600_000) * 3_600_000;
 
+// ContractsLibrary vesting has no cliff: a delayed start does the same job.
 const PRESETS = [
-  { label: "Monthly retainer", days: 30, cliff: 0, cancellable: true },
-  { label: "Token vesting: 30-day cliff, then 90 days", days: 120, cliff: 30, cancellable: false },
-  { label: "Clip payout, 7 days", days: 7, cliff: 0, cancellable: false },
+  { label: "Monthly retainer", delay: 0, days: 30 },
+  { label: "Token vesting: starts in 30 days, then 90 days", delay: 30, days: 90 },
+  { label: "Clip payout, 7 days", delay: 0, days: 7 },
 ];
 
 export function NewStream() {
@@ -33,9 +34,8 @@ export function NewStream() {
   const [amount, setAmount] = useState("");
   const [beneficiary, setBeneficiary] = useState("");
   const [start, setStart] = useState<number | null>(() => roundToHour(Date.now()));
-  const [cliff, setCliff] = useState<number | null>(null);
+  const [recovery, setRecovery] = useState<number | null>(() => roundToHour(Date.now()) + 60 * DAY_MS);
   const [end, setEnd] = useState<number | null>(() => roundToHour(Date.now()) + 30 * DAY_MS);
-  const [cancellable, setCancellable] = useState(true);
   const [label, setLabel] = useState("");
   const [touched, setTouched] = useState(false);
 
@@ -45,18 +45,17 @@ export function NewStream() {
     amount: amountError(amount, asset, touched),
     start: touched && start === null ? "Pick a start" : null,
     end: end !== null && start !== null && end <= start ? "The end must be after the start" : touched && end === null ? "Pick an end" : null,
-    cliff: cliff !== null && start !== null && end !== null && (cliff < start || cliff > end) ? "The cliff must fall between start and end" : null,
+    recovery: recovery !== null && end !== null && recovery <= end ? "Pick a date after the stream ends" : touched && recovery === null ? "Pick a recovery date" : null,
     self: wallet && beneficiary && samePaymentKey(beneficiary, wallet.address) ? "That's your own wallet" : null,
   };
-  const valid = parsed.ok && addr.ok && start !== null && end !== null && end > start && !errs.cliff && !errs.self && assetValid(asset);
+  const valid = parsed.ok && addr.ok && start !== null && end !== null && end > start && recovery !== null && !errs.recovery && !errs.self && assetValid(asset);
   const fee = parsed.ok ? protocolFee(parsed.value, config.fee.bps.stream) : 0n;
 
   const applyPreset = (p: (typeof PRESETS)[number]) => {
     const s = roundToHour(Date.now());
-    setStart(s);
-    setEnd(s + p.days * DAY_MS);
-    setCliff(p.cliff ? s + p.cliff * DAY_MS : null);
-    setCancellable(p.cancellable);
+    setStart(s + p.delay * DAY_MS);
+    setEnd(s + (p.delay + p.days) * DAY_MS);
+    setRecovery(s + (p.delay + p.days + 30) * DAY_MS);
     if (!label) setLabel(p.label.split(":")[0]!);
   };
 
@@ -64,7 +63,7 @@ export function NewStream() {
     setTouched(true);
     if (!valid || !parsed.ok) return;
     void run({
-      prepare: (w) => runtime.service.createStream(w, { asset, amount: parsed.value, beneficiary, start: start!, cliff, end: end!, cancellable, label: label.trim() || undefined }),
+      prepare: (w) => runtime.service.createStream(w, { asset, amount: parsed.value, beneficiary, start: start!, end: end!, recovery: recovery!, label: label.trim() || undefined }),
       confirmLabel: "Create stream",
       doneTitle: "Stream created",
       doneText: "The funds are locked and start unlocking on schedule. The beneficiary will see it on their dashboard.",
@@ -72,12 +71,12 @@ export function NewStream() {
     });
   };
 
-  const preview = parsed.ok && start !== null && end !== null && end > start ? { total: parsed.value, start, end, cliff, claimed: 0n } : null;
+  const preview = parsed.ok && start !== null && end !== null && end > start ? { total: parsed.value, start, end, cliff: null, claimed: 0n } : null;
   const previewAt = preview ? Math.max(now, preview.start + (preview.end - preview.start) * 0.4) : now;
 
   return (
     <Box>
-      <PageHeader title="New stream" intro="Lock funds that unlock to one beneficiary every slot between a start and an end date. Use it for retainers, grants and token vesting." />
+      <PageHeader title="New stream" intro="Lock funds that unlock to one beneficiary every slot between a start and an end date, using the ContractsLibrary linear-vesting contract. Use it for retainers, grants and token vesting." />
       <Box sx={{ display: "grid", gridTemplateColumns: { md: "1.5fr 1fr" }, gap: 3, alignItems: "start" }}>
         <Panel>
           <Stack spacing={3}>
@@ -95,8 +94,7 @@ export function NewStream() {
               <DateTimeField label="Start" value={start} onChange={setStart} error={errs.start} />
               <DateTimeField label="Fully vested" value={end} onChange={setEnd} error={errs.end} min={start ?? undefined} />
             </Box>
-            <DateTimeField label="Cliff" optional value={cliff} onChange={setCliff} error={errs.cliff} helper="Nothing can be claimed before the cliff; then everything vested so far unlocks at once." min={start ?? undefined} />
-            <FormControlLabel control={<Switch checked={cancellable} onChange={(e) => setCancellable(e.target.checked)} />} label={<Box><Typography sx={{ fontWeight: 600 }}>You can cancel</Typography><Typography variant="body2" color="text.secondary">If you cancel, the beneficiary keeps what has vested and the rest comes back to you.</Typography></Box>} />
+            <DateTimeField label="You can recover unclaimed funds after" value={recovery} onChange={setRecovery} error={errs.recovery} helper="Streams can't be cancelled early. After this date you can take back anything the beneficiary never claimed." min={end ?? undefined} />
             <TextField label="Label (optional)" value={label} onChange={(e) => setLabel(e.target.value.slice(0, 60))} helperText="Shown on both dashboards and written publicly into the transaction's metadata." />
           </Stack>
         </Panel>
@@ -107,7 +105,7 @@ export function NewStream() {
             {preview ? (
               <Box sx={{ mt: 2 }}>
                 <SlotMeter stream={preview} now={previewAt} ticks={36} compact label="Schedule preview" />
-                <MeterLegend cliff={cliff !== null} />
+                <MeterLegend />
               </Box>
             ) : (
               <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>Enter an amount and dates to preview the schedule.</Typography>

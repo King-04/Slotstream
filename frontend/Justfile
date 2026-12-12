@@ -20,6 +20,13 @@ test: _install
 dev: _install
     npm run dev
 
+# The dApp on preprod with the key-injecting chain proxy and the local
+# submissions API (what the root `just frontend` runs).
+serve: _install
+    @if [ ! -f .env.local ]; then cp .env.example .env.local; chmod 600 .env.local; echo "Created frontend/.env.local from .env.example: add DEMETER_API_KEY or BLOCKFROST_PROJECT_ID, then run again."; fi
+    @if ! grep -Eq '^(DEMETER_API_KEY|BLOCKFROST_PROJECT_ID)=.+' .env.local && ! grep -Eq '^INDEXER_URL=.+' ../.env; then echo "No provider key in frontend/.env.local: the app will start in demo mode."; fi
+    npm run dev -- --host 127.0.0.1
+
 # Serve the production build locally (same security headers as dev).
 preview: build
     npm run preview

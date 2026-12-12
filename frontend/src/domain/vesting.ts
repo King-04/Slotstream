@@ -4,13 +4,14 @@ import type { Stream } from "./types";
 // the lower bound of the transaction's validity range, so a claim can never
 // get ahead of real time. All integer maths, floor division, like Plutus.
 
-type Schedule = Pick<Stream, "total" | "start" | "cliff" | "end">;
+type Schedule = Pick<Stream, "total" | "start" | "end"> & { cliff?: number | null };
 
 /** Amount vested at POSIX time `at` (ms). */
 export function vestedAt(s: Schedule, at: number): bigint {
   if (s.end <= s.start) return at >= s.end ? s.total : 0n;
   if (at < s.start) return 0n;
-  if (s.cliff !== null && at < s.cliff) return 0n;
+  if (s.cliff != null && at < s.cliff) return 0n;
+  if (at <= s.start) return 0n;
   if (at >= s.end) return s.total;
   return (s.total * BigInt(at - s.start)) / BigInt(s.end - s.start);
 }
@@ -33,7 +34,7 @@ export type StreamPhase = "scheduled" | "cliff" | "vesting" | "vested" | "comple
 export function streamPhase(s: Schedule & Pick<Stream, "claimed">, at: number): StreamPhase {
   if (s.claimed >= s.total) return "completed";
   if (at < s.start) return "scheduled";
-  if (s.cliff !== null && at < s.cliff) return "cliff";
+  if (s.cliff != null && at < s.cliff) return "cliff";
   if (at >= s.end) return "vested";
   return "vesting";
 }
@@ -47,7 +48,7 @@ export function meterFractions(s: Schedule & Pick<Stream, "claimed">, at: number
   return {
     claimed: frac(s.claimed),
     claimable: frac(vested - s.claimed > 0n ? vested - s.claimed : 0n),
-    cliff: s.cliff === null ? null : Math.min(1, Math.max(0, (s.cliff - s.start) / span)),
+    cliff: s.cliff == null ? null : Math.min(1, Math.max(0, (s.cliff - s.start) / span)),
     time: Math.min(1, Math.max(0, (at - s.start) / span)),
   };
 }

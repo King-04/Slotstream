@@ -3,3 +3,4 @@ dist
 src/blueprint.generated.ts
 .env.local
 *.tsbuildinfo
+.data

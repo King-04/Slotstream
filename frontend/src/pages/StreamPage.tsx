@@ -6,7 +6,7 @@ import { useLoad } from "../hooks/useLoad";
 import { useNow } from "../hooks/useNow";
 import { useTx } from "../hooks/useTx";
 import { useWallet } from "../wallet/WalletContext";
-import { cancelSplit, claimableAt, streamPhase } from "../domain/vesting";
+import { claimableAt, streamPhase } from "../domain/vesting";
 import { samePaymentKey } from "../lib/address";
 import { parseAmount, toInputString } from "../lib/amounts";
 import { Amount } from "../components/Amount";
@@ -29,7 +29,7 @@ export function StreamPage() {
   const [partial, setPartial] = useState("");
 
   if (loading && !s) return <Skeleton height={320} />;
-  if (!s) return <Empty title="Stream not found">It may have been fully claimed or cancelled, which closes it on-chain.</Empty>;
+  if (!s) return <Empty title="Stream not found">It may have been fully claimed or recovered, which closes it on-chain. After each claim a stream moves to a new transaction, so open it again from your dashboard.</Empty>;
 
   const me = wallet?.address ?? "";
   const isBeneficiary = !!wallet && samePaymentKey(s.beneficiary, me);
@@ -38,18 +38,17 @@ export function StreamPage() {
   const phase = streamPhase(s, now);
   const partialParsed = partial ? parseAmount(partial, s.asset.decimals) : null;
   const partialErr = partialParsed && !partialParsed.ok ? partialParsed.error : partialParsed?.ok && partialParsed.value > claimable ? "More than is claimable right now" : null;
-  const split = cancelSplit(s, now);
 
   const claim = (amount: bigint) =>
     run({ prepare: (w) => runtime.service.claim(w, s, amount), confirmLabel: "Claim", doneTitle: "Claimed", onDone: async () => { setPartial(""); await refresh(); } });
 
-  const cancel = () =>
+  const recover = () =>
     run({
-      prepare: (w) => runtime.service.cancelStream(w, s),
-      confirmLabel: "Cancel stream",
+      prepare: (w) => runtime.service.recoverStream(w, s),
+      confirmLabel: "Recover funds",
       danger: true,
-      doneTitle: "Stream cancelled",
-      doneText: "The vested part went to the beneficiary; the rest is back in your wallet.",
+      doneTitle: "Funds recovered",
+      doneText: "Everything the beneficiary didn't claim is back in your wallet.",
       onDone: () => nav("/"),
     });
 
@@ -84,7 +83,7 @@ export function StreamPage() {
               <Fact label="Starts">{fmt(s.start)}</Fact>
               <Fact label="Cliff">{s.cliff ? fmt(s.cliff) : "None"}</Fact>
               <Fact label="Fully vested">{fmt(s.end)}</Fact>
-              <Fact label="Payer can cancel">{s.cancellable ? "Yes" : "No"}</Fact>
+              <Fact label="Payer may recover after">{fmt(s.recovery)}</Fact>
             </Box>
             <Fact label="Stream id"><Box component="span" className="ss-mono" sx={{ fontSize: ".78rem", wordBreak: "break-all", fontWeight: 500 }}>{s.id}</Box></Fact>
           </Stack>
@@ -108,21 +107,14 @@ export function StreamPage() {
             </>
           ) : isPayer ? (
             <>
-              <Typography variant="h4" component="h2">Cancel</Typography>
-              {s.cancellable ? (
-                <>
-                  <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-                    Cancelling pays the beneficiary what has vested and returns the rest to you. It can't be undone.
-                  </Typography>
-                  <Stack spacing={1} sx={{ mt: 2, fontSize: ".9rem" }}>
-                    <Box sx={{ display: "flex", justifyContent: "space-between" }}><span>Beneficiary gets</span><Amount value={split.toBeneficiary} asset={s.asset} /></Box>
-                    <Box sx={{ display: "flex", justifyContent: "space-between" }}><span>Returns to you</span><Amount value={split.toPayer} asset={s.asset} /></Box>
-                  </Stack>
-                  <Button fullWidth size="large" variant="outlined" color="error" sx={{ mt: 2.5 }} disabled={busy} onClick={cancel}>Cancel stream</Button>
-                </>
-              ) : (
-                <Alert severity="info" sx={{ mt: 2 }}>This stream was created as non-cancellable, so it will run to the end.</Alert>
-              )}
+              <Typography variant="h4" component="h2">Recover unclaimed funds</Typography>
+              <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+                The stream can't be cancelled early: what vests belongs to the beneficiary. From {fmt(s.recovery)} you can take back anything they never claimed.
+              </Typography>
+              <Box sx={{ display: "flex", justifyContent: "space-between", mt: 2, fontSize: ".9rem" }}><span>Still in the stream</span><Amount value={s.total - s.claimed} asset={s.asset} /></Box>
+              <Button fullWidth size="large" variant="outlined" color="error" sx={{ mt: 2.5 }} disabled={busy || now <= s.recovery} onClick={recover}>
+                {now <= s.recovery ? `Available ${relTime(s.recovery, now)}` : "Recover funds"}
+              </Button>
             </>
           ) : (
             <Alert severity="info">Connect the payer's or beneficiary's wallet to act on this stream.</Alert>

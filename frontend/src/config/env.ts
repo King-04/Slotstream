@@ -10,8 +10,14 @@ declare const __INDEXER_URL__: string;
 // vite.config.ts, which refuses to build with one).
 
 function safeHttpUrl(raw: string | undefined): string | null {
-  const s = (raw ?? "").trim();
+  let s = (raw ?? "").trim();
   if (!s) return null;
+  // A same-origin path, e.g. "/chain-api" served by `just frontend`'s proxy.
+  if (/^\/[A-Za-z0-9/_-]*$/.test(s)) {
+    const here = typeof location !== "undefined" ? location.origin : "";
+    if (!/^https?:\/\//.test(here)) return null;
+    s = here + s;
+  }
   try {
     const u = new URL(s);
     if (u.protocol !== "https:" && !(u.protocol === "http:" && /^(localhost|127\.0\.0\.1|\[::1\])$/.test(u.hostname))) {

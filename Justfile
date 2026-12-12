@@ -37,6 +37,13 @@ test-frontend:
     @echo '{{BOLD + CYAN}}▶ frontend · testing · React + MeshJS{{NORMAL}}'
     @just -f frontend/Justfile test
 
+# Run the dApp against the network in .env (preprod) at http://localhost:5173.
+# Needs a provider key in frontend/.env.local: DEMETER_API_KEY or
+# BLOCKFROST_PROJECT_ID (see frontend/.env.example). The key stays in the
+# local server process; the browser only sees /chain-api on its own origin.
+frontend:
+    @just -f frontend/Justfile serve
+
 # --- Devnet (Yaci DevKit) ---
 test-integration:
     @echo '{{BOLD + CYAN}}▶ devnet · integration test · Yaci DevKit{{NORMAL}}'
