@@ -1,0 +1,49 @@
+{
+  "v": 5,
+  "createdOnFiles": { "v": 1, "at": "2026-12-13T17:16:00Z" },
+  "lists": "css",
+  "format": { "v": 1, "shared": ["project/deck.css"] },
+  "title": "Slotstream — pitch deck",
+  "cover": "cover",
+  "order": [
+    "cover",
+    "problem",
+    "gap",
+    "solution",
+    "who-pays",
+    "revenue",
+    "economics",
+    "traction",
+    "gtm",
+    "roadmap"
+  ],
+  "sections": {
+    "s1": {
+      "description": "Cardano has no payout infrastructure, and the gap is measured.",
+      "start": "cover"
+    },
+    "s2": {
+      "description": "One vesting core powers streams, escrow and campaigns, and who pays for each.",
+      "start": "solution"
+    },
+    "s3": {
+      "description": "The fee is enforced on-chain, with the unit economics behind it.",
+      "start": "revenue"
+    },
+    "s4": {
+      "description": "What is already live on preprod, and the plan to mainnet.",
+      "start": "traction"
+    }
+  },
+  "faces": {
+    "rubik": {
+      "family": "Rubik",
+      "href": "https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap"
+    },
+    "jetbrains-mono": {
+      "family": "JetBrains Mono",
+      "href": "https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap"
+    }
+  },
+  "designSystems": []
+}

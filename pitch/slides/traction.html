@@ -1,0 +1,29 @@
+<section id="traction" data-transition="fade">
+<p class="eyebrow">TRACTION — BUILT AND LIVE</p>
+<h2>All five flows ran on preprod today</h2>
+<div class="rule"></div>
+<div class="split" style="gap:56px;">
+<div>
+<table class="tbl-sm">
+<tr><th style="width:52%; text-align:left;">Flow</th><th style="text-align:left;">Transaction</th></tr>
+<tr><td>Escrow — create</td><td><span class="mono" style="font-size:24px;">5d002307…24e2464e</span></td></tr>
+<tr><td>Escrow — approve and pay</td><td><span class="mono" style="font-size:24px;">9fbab8b8…439a3f87</span></td></tr>
+<tr><td>Campaign — create</td><td><span class="mono" style="font-size:24px;">e42214bc…96bb83a1</span></td></tr>
+<tr><td>Campaign — allocate</td><td><span class="mono" style="font-size:24px;">0228fde0…52b8a95d</span></td></tr>
+<tr><td>Stream — lock</td><td><span class="mono" style="font-size:24px;">51a148a7…dd72d7ab</span></td></tr>
+</table>
+<p class="source">Every hash is verifiable on Cardanoscan preprod. Full hashes and script addresses are in the repository README.</p>
+</div>
+<div>
+<div class="card card-teal" style="padding:32px;">
+<h3>86 tests passing</h3>
+<p>44 on-chain checks in Aiken, 42 off-chain and front-end tests. The on-chain suite proves the attacks fail, not just that the happy path works: double satisfaction, skipped fee, double milestone release, backdated vesting, stolen state token.</p>
+</div>
+<div class="card" style="padding:32px; margin-top:28px;">
+<h3>A working dApp, not a mock</h3>
+<p>React front end connected by CIP-30 to Lace, building and submitting its own transactions against the deployed validators. One command runs it.</p>
+</div>
+</div>
+</div>
+<aside>This is the credibility slide — lead with it in questions. Two things to stress. First, these are real transactions on a public testnet, so anyone in the room can check them while we talk. Second, the test suite is adversarial: most of the 44 on-chain tests assert that a specific attack is rejected, which is what you want to hear from a protocol that will hold other people's money. The attack list came out of the threat model in our own spec, before the code.</aside>
+</section>
