@@ -33,7 +33,17 @@ const safeIcon = (icon: string | undefined) => (icon && /^data:image\/(png|svg\+
 
 function listInstalled(): InstalledWallet[] {
   try {
-    return BrowserWallet.getInstalledWallets().map((w) => ({ id: w.id, name: w.name, icon: safeIcon(w.icon) }));
+    // Some extensions inject more than one CIP-30 entry under the same name,
+    // so the picker would list it twice. Keep the first of each name.
+    const seen = new Set<string>();
+    return BrowserWallet.getInstalledWallets()
+      .map((w) => ({ id: w.id, name: w.name, icon: safeIcon(w.icon) }))
+      .filter((w) => {
+        const key = w.name.trim().toLowerCase();
+        if (key === "" || seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      });
   } catch {
     return [];
   }

@@ -16,7 +16,7 @@ import {
   type NetworkInput,
   type UTxO,
 } from "@meshsdk/core";
-import { cancelParts, claimParts, lockParts, vestingDatumToData, type VestingDatum } from "@contracts-library/meshjs";
+import { cancelParts, claimParts, lockParts, slotStart, vestingDatumToData, type VestingDatum } from "@contracts-library/meshjs";
 import { config } from "../../config/env";
 import { ADA, isAda, assetUnit, type Asset, type Campaign, type Escrow, type Stream } from "../../domain/types";
 import { claimableAt, DAY_MS } from "../../domain/vesting";
@@ -563,7 +563,13 @@ export class ChainSlotstreamService implements SlotstreamService {
     const total = lines.reduce((a, l) => a + l.amount, 0n);
     if (lines.some((l) => l.amount <= 0n || l.amount > c.cap)) throw new Error("Every payout must be above 0 and at most the cap.");
     if (total > c.remaining) throw new Error("The pool doesn't hold enough for this batch.");
-    const now = Date.now() - LOWER_BOUND_LAG_MS;
+    const b = await this.builder();
+    // Snap to the start of the enclosing slot. The builder turns the validity
+    // bound into a slot, so the validator reads that slot's start as `now`;
+    // writing the same value into the vesting datum keeps `start_time >= now`
+    // exactly true. Without this the datum can sit a fraction of a slot behind
+    // the bound and `is_vesting_payout` rejects the whole batch.
+    const now = slotStart(b, Date.now() - LOWER_BOUND_LAG_MS);
     const until = Math.min(c.deadline - 1, now + VALIDITY_WINDOW_MS);
     const vest = c.vestDays > 0;
     const vestingAddress = this.d.scripts.vesting.address;
@@ -579,7 +585,6 @@ export class ChainSlotstreamService implements SlotstreamService {
       };
       return output({ address: vestingAddress, value: this.value(c.asset, l.amount), datum: { type: "inline", data: vestingDatumToData(datum) }, label: `alloc-${k}` });
     });
-    const b = await this.builder();
     const built = await b.build(
       [
         spend.plutus({
