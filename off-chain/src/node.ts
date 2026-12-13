@@ -38,7 +38,7 @@ export type ChainProvider = BlockfrostProvider | YaciProvider;
 
 export type ProviderConfig =
   | { kind: "yaci"; url: string; adminUrl?: string }
-  | { kind: "blockfrost"; url: string };
+  | { kind: "blockfrost"; url: string; projectId?: string };
 
 export type GiftCardEnv = {
   network: Network;
@@ -83,12 +83,38 @@ export function loadEnv(
     const adminUrl = (process.env.YACI_ADMIN_URL ?? "").trim();
     provider = { kind: "yaci", url: indexerUrl, adminUrl: adminUrl || undefined };
   } else {
+    // Three ways to reach a public network, most explicit first:
+    //   BLOCKFROST_PROJECT_ID → blockfrost.io, keyed by project id
+    //   DEMETER_URL           → the exact endpoint the Demeter console shows
+    //   DEMETER_API_KEY       → the key-in-hostname form
+    const projectId = (process.env.BLOCKFROST_PROJECT_ID ?? "").trim();
+    const explicitUrl = (process.env.DEMETER_URL ?? "").trim();
     const apiKey = (process.env.DEMETER_API_KEY ?? "").trim();
-    if (!apiKey) missing.push("DEMETER_API_KEY (or start a local devnet: INDEXER_URL)");
-    provider = {
-      kind: "blockfrost",
-      url: demeterUrl(network in NETWORK_IDS ? network : "preview", apiKey),
-    };
+
+    if (projectId) {
+      provider = { kind: "blockfrost", url: "", projectId };
+    } else if (explicitUrl) {
+      // Demeter authenticates by the key in the hostname, so compose the
+      // port's own API key (shown beside the endpoint in the console) into
+      // the endpoint it gives: https://<key>.<endpoint host>/api/v0
+      const u = new URL(explicitUrl);
+      if (apiKey && !u.hostname.startsWith(`${apiKey}.`))
+        u.hostname = `${apiKey}.${u.hostname}`;
+      const base = `${u.origin}${u.pathname}`.replace(/\/+$/, "");
+      provider = {
+        kind: "blockfrost",
+        url: /\/api\/v\d+$/.test(base) ? base : `${base}/api/v0`,
+      };
+    } else {
+      if (!apiKey)
+        missing.push(
+          "DEMETER_API_KEY, DEMETER_URL or BLOCKFROST_PROJECT_ID (or start a local devnet: INDEXER_URL)",
+        );
+      provider = {
+        kind: "blockfrost",
+        url: demeterUrl(network in NETWORK_IDS ? network : "preview", apiKey),
+      };
+    }
   }
 
   // A signing wallet is needed in both modes.
@@ -114,8 +140,8 @@ export function createProvider(config: ProviderConfig): ChainProvider {
       ? new YaciProvider(config.url, config.adminUrl)
       : new YaciProvider(config.url);
   }
-  // A URL (not a project id) selects Mesh's custom-endpoint mode.
-  return new BlockfrostProvider(config.url);
+  // A project id selects blockfrost.io; a URL selects Mesh's custom-endpoint mode.
+  return new BlockfrostProvider(config.projectId ?? config.url);
 }
 
 /**

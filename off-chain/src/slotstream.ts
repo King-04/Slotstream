@@ -30,6 +30,7 @@ import {
   cancelParts,
   claimParts,
   lockParts,
+  slotStart,
   vestingDatumToData,
   vestingScript,
   vestingScriptAddress,
@@ -402,7 +403,12 @@ export class SlotstreamContract {
     const total = lines.reduce((a, l) => a + l.amount, 0n);
     const held = BigInt(utxo.output.amount.find((a) => a.unit === unitOf(c.asset))?.quantity ?? "0");
     const token = utxo.output.amount.find((a) => a.unit.startsWith(s.hash))!.unit;
-    const now = Date.now() - LOWER_BOUND_LAG_MS;
+    // Snap to the start of the enclosing slot. The builder turns the validity
+    // bound into a slot, so the validator reads the slot's start as `now`;
+    // writing that same value into the vesting datum keeps `start_time >= now`
+    // exactly true. Without this the datum can sit a fraction of a slot behind
+    // the bound and `is_vesting_payout` rejects the payout.
+    const now = slotStart(this.builder, Date.now() - LOWER_BOUND_LAG_MS);
     const until = Math.min(c.deadline - 1, now + VALIDITY_WINDOW_MS);
     const vest = c.vestDays > 0;
     const payouts = lines.map((l, k) => {

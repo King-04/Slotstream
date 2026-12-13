@@ -1,0 +1,9 @@
+{
+  "network": "preprod",
+  "at": "2026-12-13T12:48:30.409Z",
+  "escrowCreate": "5d0023075f43bfcddb0d5091bb540798383375a625279f0c1e8066e424e2464e",
+  "escrowApprove": "9fbab8b8e7b1048216bd24e4bd7f6645d929ef5a447c60b9e69f079f439a3f87",
+  "campaignCreate": "e42214bc9f8c9a836a1bbeeb4c362b8781d95c4f77b006babdfe312a96bb83a1",
+  "campaignAllocate": "0228fde0ffe478f547bf629d98320748860c034f41798694284e50552b8a95d9",
+  "streamLock": "51a148a7f619b3e2b109926e8c81f0a2ae4dd1da3fb43d82c6589f11dd72d7ab"
+}

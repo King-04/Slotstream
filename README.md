@@ -60,14 +60,28 @@ Network: **preprod**. The full record, including script CBOR, is
 
 | Script | Script hash / policy ID | Address |
 |---|---|---|
-| `escrow` (mint + spend) | _pending deploy_ | _pending deploy_ |
-| `campaign` (mint + spend) | _pending deploy_ | _pending deploy_ |
-| ContractsLibrary linear vesting | `22de5b9b3db7c2e9f7cef943d5c8a6e667193114328c9676276a8bb1` | _pending deploy_ |
-| ContractsLibrary Settings | _pending deploy_ | _pending deploy_ |
+| `escrow` (mint + spend) | `7a24d855f23260ea25cdf608956fe1d6102504a326e769f1b13042d9` | `addr_test1wpazfkz47gexp639ehmq39t0u8tpqfgy5vnww603kycy9kg5090ah` |
+| `campaign` (mint + spend) | `d36d252a1ce4cd250f67edd3fb720664db83f2ac030a28d04221b338` | `addr_test1wrfk6ff2rnjv6fg0vlka87mjqejdhqlj4sps52xsggsmxwqf9fc4u` |
+| ContractsLibrary linear vesting | `22de5b9b3db7c2e9f7cef943d5c8a6e667193114328c9676276a8bb1` | `addr_test1wq3dukum8kmu960hemu584wg5mnxwxf3zsege9nkya4ghvg0mmkaq` |
+| ContractsLibrary Settings | `809bdf68bb6b2b3ec4aede63c21a47e906b4e2a210d5e3b5512c1567` | `addr_test1wzqfhhmghd4jk0ky4m0x8ss6gl5sdd8z5ggdtca42ykp2eccdsp4c` |
 
 `escrow` and `campaign` are multivalidators, so each one's policy ID is its
-script hash. Example transactions from `just -f off-chain/Justfile demo` are in
+script hash. Protocol fees go to `addr_test1qrv8dwf047jp8mdjcndru3dky429pxw4jfwvm8zy4hqgymv6dtw7nxam8rgazypq3fgmpwpuc79m50605upml2r3jnts2estrf`
+at 0.5% (escrow), 1% (campaign) and 0.5% (stream).
+
+### Live demo transactions
+
+Every headline flow, run end to end on preprod by
+`just -f off-chain/Justfile demo` on 2026-12-13 and recorded in
 [`blueprint/demo-transactions.json`](blueprint/demo-transactions.json).
+
+| Flow | Transaction |
+|---|---|
+| Milestone escrow funded (2 milestones) | [`5d0023075f43bfcd…`](https://preprod.cardanoscan.io/transaction/5d0023075f43bfcddb0d5091bb540798383375a625279f0c1e8066e424e2464e) |
+| Milestone 1 approved and paid | [`9fbab8b8e7b10482…`](https://preprod.cardanoscan.io/transaction/9fbab8b8e7b1048216bd24e4bd7f6645d929ef5a447c60b9e69f079f439a3f87) |
+| Clipper campaign pool funded | [`e42214bc9f8c9a83…`](https://preprod.cardanoscan.io/transaction/e42214bc9f8c9a836a1bbeeb4c362b8781d95c4f77b006babdfe312a96bb83a1) |
+| Allocation paid as a vesting stream | [`0228fde0ffe478f5…`](https://preprod.cardanoscan.io/transaction/0228fde0ffe478f547bf629d98320748860c034f41798694284e50552b8a95d9) |
+| Stream locked (ContractsLibrary vesting) | [`51a148a7f619b3e2…`](https://preprod.cardanoscan.io/transaction/51a148a7f619b3e2b109926e8c81f0a2ae4dd1da3fb43d82c6589f11dd72d7ab) |
 
 ### Deploying again
 
