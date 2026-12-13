@@ -13,8 +13,8 @@ just -f frontend/Justfile build  # typecheck + production build into dist/
 
 The app picks its data source at start-up (`src/services/index.ts`):
 
-- **Chain mode** needs two things. The first is a deployed instance in `blueprint/deployment.json` (see `CONTRACT_ABI.md`). The second is a chain endpoint: either `INDEXER_URL` in the root `.env` (local Yaci devnet) or `VITE_CHAIN_API_URL`, a keyless Blockfrost-compatible proxy.
-- **Demo mode** runs otherwise, which is the case today because the repo only has the cardano-init gift card. It enforces the same rules the validators will, keeps state in localStorage, and offers four demo identities so all three PRD flows can be clicked through. A yellow bar says so and explains why.
+- **Chain mode** needs two things. The first is a deployed instance in `blueprint/deployment.json` (see `CONTRACT_ABI.md`), which the repo ships for preprod. The second is a chain endpoint: `INDEXER_URL` in the root `.env` (local Yaci devnet), or `VITE_CHAIN_API_URL`, or the keyless `/chain-api` proxy that `just frontend` serves on the app's own origin. Put a provider key in `.env.local` and `just frontend` runs the dApp against the deployed preprod validators — this is the default today.
+- **Demo mode** runs when either is missing: no deployment record, or no chain endpoint configured. It enforces the same rules the validators do, keeps state in localStorage, and offers four demo identities so all three PRD flows can be clicked through. A yellow bar says so and explains why.
 
 The repo's golden rules are kept:
 - The frontend only reads `blueprint/` and the root `.env`, never the source of `on-chain/` or `off-chain/`.
