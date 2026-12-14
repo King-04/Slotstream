@@ -1,21 +1,20 @@
-<section id="revenue" class="dark" data-transition="fade">
+<section id="revenue" class="dark tight" data-transition="fade">
 <p class="eyebrow">REVENUE MODEL</p>
 <h2>The fee is in the minting policy</h2>
 <div class="rule"></div>
-<div class="row-3" style="margin-top:12px;">
-<div><p class="stat stat-teal">0.5%</p><p class="stat-label">Streams<br>on the amount locked</p></div>
-<div><p class="stat stat-teal">0.5%</p><p class="stat-label">Milestone escrow<br>on the amount locked</p></div>
-<div><p class="stat stat-teal">1%</p><p class="stat-label">Campaigns<br>on the pool, and on every top-up</p></div>
+<div class="row-3">
+<div><p class="stat stat-teal" style="font-size:68px;">0.5%</p><p class="stat-label">Streams</p></div>
+<div><p class="stat stat-teal" style="font-size:68px;">0.5%</p><p class="stat-label">Milestone escrow</p></div>
+<div><p class="stat stat-teal" style="font-size:68px;">1%</p><p class="stat-label">Campaigns, and every top-up</p></div>
 </div>
-<div class="rule" style="margin-top:56px;"></div>
-<div class="split" style="margin-top:8px;">
+<div class="split">
 <div>
 <h3 style="color:#F6F6F2;">It cannot be skipped</h3>
-<p style="margin-top:12px;">A transaction that does not pay the fee fails validation — the position is never created. No invoicing, no collection, no trust in the front end. Two of the 44 on-chain tests exist only to prove it: <span class="mono" style="color:#1F9E8A; font-size:24px;">create_fails_without_fee</span> and <span class="mono" style="color:#1F9E8A; font-size:24px;">top_up_fails_without_fee</span>.</p>
+<p style="margin-top:12px;">A transaction that does not pay the fee fails validation. Two of the 44 on-chain tests prove it.</p>
 </div>
 <div>
 <h3 style="color:#F6F6F2;">Where it grows</h3>
-<p style="margin-top:12px;">Campaign Pro as a paid tier: automatic view counts, agency splits and multi-attestor sign-off. Priced per seat, on top of the same on-chain fee.</p>
+<p style="margin-top:12px;">Campaign Pro as a paid tier: automatic view counts, agency splits, multi-attestor sign-off.</p>
 </div>
 </div>
 <aside>This is the slide that separates us from a project with a nice idea and no way to collect. The fee is not a business-model slide, it is a line in the validator: the minting policy refuses to create the position unless the fee output is present, and it rounds up rather than down. So revenue is collected atomically with usage and cannot be routed around by a competing front end — even one forked from our own code, because the fee key is a protocol parameter baked into the script hash.</aside>

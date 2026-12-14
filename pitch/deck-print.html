@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Slotstream — pitch deck</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+:root {
+  --ink: #0E1B2A;
+  --ink-soft: #1C2E42;
+  --paper: #F6F6F2;
+  --paper-2: #EAEAE2;
+  --body: #475663;
+  --body-dark: #AEBECB;
+  --teal: #1F9E8A;
+  --teal-deep: #15705F;
+  --amber: #D9A441;
+  --rule: #D3D3C9;
+  --rule-dark: #2C4058;
+}
+
+body {
+  font-family: 'Rubik', Arial, sans-serif;
+  color: var(--ink);
+}
+
+section {
+  padding: 128px;
+  background: var(--paper);
+}
+
+h1 { font-size: 132px; line-height: 1.02; font-weight: 600; letter-spacing: -3px; }
+h2 { font-size: 68px; line-height: 1.08; font-weight: 600; letter-spacing: -1px; }
+h3 { font-size: 32px; line-height: 1.25; font-weight: 600; }
+p  { font-size: 28px; line-height: 1.45; color: var(--body); }
+
+.eyebrow {
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: 3px;
+  color: var(--teal-deep);
+  margin-bottom: 28px;
+}
+
+.lede { font-size: 36px; line-height: 1.35; }
+
+/* ---------- dark + accent sections ---------- */
+.dark { background: var(--ink); }
+.dark h1, .dark h2, .dark h3 { color: var(--paper); }
+.dark p { color: var(--body-dark); }
+.dark .eyebrow { color: var(--teal); }
+.dark .rule { background: var(--rule-dark); }
+
+.tint { background: var(--paper-2); }
+
+/* ---------- structure ---------- */
+.rule { height: 3px; background: var(--rule); margin: 36px 0; }
+
+.stack { display: flex; flex-direction: column; height: 824px; }
+.grow { flex: 1; }
+
+.row { display: flex; gap: 32px; }
+.row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 32px; }
+.row-4 { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 24px; }
+.split { display: grid; grid-template-columns: 1fr 1fr; gap: 72px; }
+
+.card {
+  background: var(--paper);
+  border: 3px solid var(--rule);
+  border-radius: 16px;
+  padding: 36px;
+}
+.dark .card { background: var(--ink-soft); border-color: var(--rule-dark); }
+.card h3 { margin-bottom: 14px; }
+.card p { font-size: 26px; }
+
+.card-teal { border-color: var(--teal); }
+
+/* ---------- numbers ---------- */
+.stat { font-size: 104px; font-weight: 700; line-height: 1; letter-spacing: -3px; color: var(--ink); }
+.dark .stat { color: var(--paper); }
+.stat-teal { color: var(--teal-deep); }
+.dark .stat-teal { color: var(--teal); }
+.stat-amber { color: #8A6316; }
+.stat-label { font-size: 26px; line-height: 1.3; color: var(--body); margin-top: 16px; }
+.dark .stat-label { color: var(--body-dark); }
+
+.mono { font-family: 'JetBrains Mono', 'Courier New', monospace; }
+
+/* ---------- tables ---------- */
+table {
+  width: 100%;
+  font-family: 'Rubik', Arial, sans-serif;
+  font-size: 28px;
+  color: var(--ink);
+}
+.dark table { color: var(--paper); }
+.tbl-sm { font-size: 26px; }
+
+/* ---------- footer band ---------- */
+.foot {
+  font-size: 24px;
+  color: var(--body);
+  letter-spacing: 1px;
+}
+.dark .foot { color: var(--body-dark); }
+
+.source { font-size: 24px; color: var(--body); margin-top: 24px; }
+.dark .source { color: var(--body-dark); }
+
+/* ---------- cover ---------- */
+.cover-wrap { display: flex; flex-direction: column; height: 824px; }
+.cover-bar { height: 10px; background: var(--teal); width: 220px; margin-bottom: 48px; }
+.cover-meta { display: flex; gap: 56px; }
+.cover-meta p { font-size: 26px; }
+
+/* ---------- pill ---------- */
+.pill {
+  font-size: 24px;
+  font-weight: 600;
+  color: #0E1B2A;
+  background: var(--teal);
+  padding: 10px 22px;
+  border-radius: 999px;
+  display: inline-block;
+  align-self: flex-start;
+}
+.pill-amber { background: var(--amber); }
+
+/* ---------- animation ---------- */
+@keyframes rise {
+  from { opacity: 0; transform: translateY(24px); }
+}
+.rise {
+  animation: rise 420ms ease-out both;
+  animation-delay: calc(var(--i) * 110ms);
+}
+
+/* ---------- tighter rhythm for dense slides ---------- */
+.tight h2 { font-size: 60px; }
+.tight .rule { margin: 16px 0; }
+.tight .eyebrow { margin-bottom: 18px; }
+
+
+/* ---- print / standalone rendering ---- */
+html, body { margin:0; padding:0; background:#555; }
+section { width:1920px; height:1080px; box-sizing:border-box; overflow:hidden; position:relative; margin:0 auto 24px auto; }
+@page { size:1920px 1080px; margin:0; }
+@media print {
+  html, body { background:#fff; }
+  section { margin:0; break-after:page; page-break-after:always; }
+  section:last-of-type { break-after:auto; page-break-after:auto; }
+}
+* { -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+.rise { animation:none; }
+</style>
+</head>
+<body>
+<section id="cover" class="dark" data-transition="fade">
+<div class="cover-wrap">
+<div class="cover-bar"></div>
+<p class="eyebrow">CARDANO DEVX HACKATHON 2026</p>
+<h1>Slotstream</h1>
+<div class="grow"></div>
+<p class="lede" style="width:1280px; color:#DCE6EE;">Programmable payouts on Cardano. Streams, milestone escrow and results-based campaigns, all on one vesting core — with the protocol fee enforced by the minting policy, not by us.</p>
+<div class="rule"></div>
+<div class="cover-meta">
+<p><b style="color:#F6F6F2;">Live on preprod</b><br>5 demo flows on chain</p>
+<p><b style="color:#F6F6F2;">86 tests</b><br>44 on-chain, 42 off-chain</p>
+<p><b style="color:#F6F6F2;">Built from</b><br>cardano-init, Aiken, MeshJS</p>
+</div>
+</div>
+</section>
+<section id="problem" data-transition="fade">
+<p class="eyebrow">THE PROBLEM</p>
+<h2>Cardano pays people by hand</h2>
+<div class="rule"></div>
+<div class="row-3">
+<div class="card rise" style="--i:0"><h3>Token teams</h3><p>Team and advisor allocations go out as lump sums, or sit in a multisig while everyone trusts a spreadsheet. No vesting anyone can verify.</p></div>
+<div class="card rise" style="--i:1"><h3>Brands and streamers</h3><p>Clippers are paid per view from a Discord thread. Someone tallies screenshots by hand, then sends ADA one wallet at a time.</p></div>
+<div class="card rise" style="--i:2"><h3>Clients and freelancers</h3><p>Either the client pays first and hopes, or the freelancer works first and hopes. There is no escrow, so somebody carries the risk.</p></div>
+</div>
+<p class="lede" style="margin-top:48px; width:1500px;">Same gap in all three: <b style="color:#0E1B2A;">no vesting, no escrow, no proof the work happened</b> — so payouts stay manual and trust-based.</p>
+</section>
+<section id="gap" class="tint" data-transition="fade">
+<p class="eyebrow">THE GAP IS MEASURED, NOT GUESSED</p>
+<h2>Cardano scores 51.3 on DeFi infrastructure</h2>
+<div class="rule"></div>
+<div class="split">
+<div>
+<div class="row" style="align-items:flex-end; gap:56px;">
+<div><p class="stat stat-teal">51.3</p><p class="stat-label">Cardano</p></div>
+<div><p class="stat" style="font-size:72px; color:#475663;">96.3</p><p class="stat-label">Ethereum</p></div>
+<div><p class="stat" style="font-size:72px; color:#475663;">72.3</p><p class="stat-label">Sui</p></div>
+</div>
+<p class="source">AlphaGrowth DeFi infrastructure audit, cited in the alwaystrue hackathon brief. Scored out of 100.</p>
+</div>
+<div>
+<table class="tbl-sm">
+<tr><th style="width:42%; text-align:left;">Tool other chains have</th><th style="text-align:left;">On Cardano</th></tr>
+<tr><td>Sablier — token streaming</td><td>None</td></tr>
+<tr><td>Hedgey — vesting and lockups</td><td>None</td></tr>
+<tr><td>Superfluid — continuous pay</td><td>None</td></tr>
+<tr><td>0xSplits — revenue splits</td><td>None</td></tr>
+<tr><td>Galxe — results-based campaigns</td><td>None</td></tr>
+</table>
+<p class="source">Payout tooling that is standard elsewhere and has no Cardano equivalent.</p>
+</div>
+</div>
+</section>
+<section id="solution" class="tight" data-transition="fade">
+<p class="eyebrow">THE SOLUTION</p>
+<h2>One vesting core, three products</h2>
+<div class="rule"></div>
+<div class="row-3">
+<div class="card card-teal rise" style="--i:0; padding:28px;"><h3>Streams</h3><p>Lock funds now, release them linearly. Salaries, grants, token vesting.</p></div>
+<div class="card card-teal rise" style="--i:1; padding:28px;"><h3>Milestone escrow</h3><p>Held per milestone, released when the named attestor signs off.</p></div>
+<div class="card card-teal rise" style="--i:2; padding:28px;"><h3>Campaigns</h3><p>A pool paid against results, instantly or vested over time.</p></div>
+</div>
+<div class="row" style="margin-top:20px; align-items:center; justify-content:center;">
+<svg width="56" height="28" viewBox="0 0 56 28" aria-label="leads to"><path d="M0 0 H56 L28 28 Z" fill="#1F9E8A"/></svg>
+</div>
+<div class="card" style="margin-top:8px; background:#0E1B2A; border-color:#0E1B2A; padding:32px 36px;">
+<h3 style="color:#F6F6F2;">Shared vesting core — one linear-vesting validator, one parameter set</h3>
+<p style="color:#AEBECB; font-size:26px; margin-top:10px;">Every product resolves to the same primitive: one place where time, release and recovery are enforced, and one place to audit.</p>
+</div>
+</section>
+<section id="who-pays" data-transition="fade">
+<p class="eyebrow">WHO PAYS, AND FOR WHAT</p>
+<h2>Four buyers, one rail</h2>
+<div class="rule"></div>
+<table class="tbl-sm">
+<tr><th style="width:24%; text-align:left;">Buyer</th><th style="width:34%; text-align:left;">What they are paying for</th><th style="width:24%; text-align:left;">Product</th><th style="text-align:left;">Fee</th></tr>
+<tr><td><b>Token projects</b></td><td>Team, advisor and treasury allocations that investors can verify on chain</td><td>Streams</td><td>0.5%</td></tr>
+<tr><td><b>Brands and streamers</b></td><td>Paying clippers and creators per result, without tallying screenshots by hand</td><td>Campaigns</td><td>1%</td></tr>
+<tr><td><b>Clients and agencies</b></td><td>Holding a freelancer's fee per milestone so neither side pays first</td><td>Milestone escrow</td><td>0.5%</td></tr>
+<tr><td><b>Companies</b></td><td>Contractor and grant payouts released over time instead of in one lump</td><td>Streams</td><td>0.5%</td></tr>
+</table>
+<p class="lede" style="margin-top:44px; width:1480px;">The payer always pays the fee — the person being paid never loses a percentage of their work.</p>
+</section>
+<section id="revenue" class="dark tight" data-transition="fade">
+<p class="eyebrow">REVENUE MODEL</p>
+<h2>The fee is in the minting policy</h2>
+<div class="rule"></div>
+<div class="row-3">
+<div><p class="stat stat-teal" style="font-size:68px;">0.5%</p><p class="stat-label">Streams</p></div>
+<div><p class="stat stat-teal" style="font-size:68px;">0.5%</p><p class="stat-label">Milestone escrow</p></div>
+<div><p class="stat stat-teal" style="font-size:68px;">1%</p><p class="stat-label">Campaigns, and every top-up</p></div>
+</div>
+<div class="split">
+<div>
+<h3 style="color:#F6F6F2;">It cannot be skipped</h3>
+<p style="margin-top:12px;">A transaction that does not pay the fee fails validation. Two of the 44 on-chain tests prove it.</p>
+</div>
+<div>
+<h3 style="color:#F6F6F2;">Where it grows</h3>
+<p style="margin-top:12px;">Campaign Pro as a paid tier: automatic view counts, agency splits, multi-attestor sign-off.</p>
+</div>
+</div>
+</section>
+<section id="economics" class="tint tight" data-transition="fade">
+<p class="eyebrow">UNIT ECONOMICS</p>
+<h2>What a working month looks like</h2>
+<div class="rule"></div>
+<table class="tbl-sm">
+<tr><th style="width:26%; text-align:left;">Product</th><th style="width:30%; text-align:left;">Assumed monthly mix</th><th style="width:18%; text-align:right;">Volume (ADA)</th><th style="width:10%; text-align:right;">Fee</th><th style="text-align:right;">Revenue (ADA)</th></tr>
+<tr><td>Token vesting</td><td>3 schedules × 500,000</td><td style="text-align:right;">1,500,000</td><td style="text-align:right;">0.5%</td><td style="text-align:right;">7,500</td></tr>
+<tr><td>Clipping campaigns</td><td>20 pools × 15,000</td><td style="text-align:right;">300,000</td><td style="text-align:right;">1%</td><td style="text-align:right;">3,000</td></tr>
+<tr><td>Milestone escrow</td><td>60 deals × 4,000</td><td style="text-align:right;">240,000</td><td style="text-align:right;">0.5%</td><td style="text-align:right;">1,200</td></tr>
+<tr style="background:#0E1B2A; font-weight:600;"><td style="color:#F6F6F2;">Total</td><td style="color:#AEBECB;">blended 0.57%</td><td style="text-align:right; color:#F6F6F2;">2,040,000</td><td style="text-align:right; color:#AEBECB;">—</td><td style="text-align:right; color:#F6F6F2;">11,700</td></tr>
+</table>
+<div class="split" style="margin-top:32px;">
+<div>
+<p class="stat stat-teal" style="font-size:64px;">~125,000 ADA</p>
+<p class="stat-label">locked per month is break-even, against roughly 700 ADA of running costs.</p>
+</div>
+<div>
+<p class="stat" style="font-size:64px; color:#475663;">0</p>
+<p class="stat-label">marginal cost per payout — the chain does the enforcing.</p>
+</div>
+</div>
+<p class="source">Illustrative assumptions for a month around six, not booked revenue. Fee rates are as coded.</p>
+</section>
+<section id="traction" class="tight" data-transition="fade">
+<p class="eyebrow">TRACTION — BUILT AND LIVE</p>
+<h2>All five flows ran on preprod</h2>
+<div class="rule"></div>
+<div class="split" style="gap:56px;">
+<div>
+<table class="tbl-sm">
+<tr><th style="width:52%; text-align:left;">Flow</th><th style="text-align:left;">Transaction</th></tr>
+<tr><td>Escrow — create</td><td><span class="mono" style="font-size:24px;">5d002307…24e2464e</span></td></tr>
+<tr><td>Escrow — approve and pay</td><td><span class="mono" style="font-size:24px;">9fbab8b8…439a3f87</span></td></tr>
+<tr><td>Campaign — create</td><td><span class="mono" style="font-size:24px;">e42214bc…96bb83a1</span></td></tr>
+<tr><td>Campaign — allocate</td><td><span class="mono" style="font-size:24px;">0228fde0…52b8a95d</span></td></tr>
+<tr><td>Stream — lock</td><td><span class="mono" style="font-size:24px;">51a148a7…dd72d7ab</span></td></tr>
+</table>
+<p class="source">All verifiable on Cardanoscan preprod. Full hashes in the repository README.</p>
+</div>
+<div>
+<div class="card card-teal" style="padding:28px;">
+<h3>86 tests passing</h3>
+<p>44 on-chain checks in Aiken, 42 off-chain and front-end. The on-chain suite proves the attacks fail: double satisfaction, skipped fee, double release, backdated vesting.</p>
+</div>
+<div class="card" style="padding:28px; margin-top:16px;">
+<h3>A working dApp, not a mock</h3>
+<p>React front end on CIP-30, building and submitting its own transactions against the deployed validators.</p>
+</div>
+</div>
+</div>
+</section>
+<section id="gtm" class="tint tight" data-transition="fade">
+<p class="eyebrow">GO TO MARKET</p>
+<h2>Two wedges we can reach by hand</h2>
+<div class="rule"></div>
+<div class="split">
+<div class="card card-teal">
+<p class="pill">WEDGE ONE</p>
+<h3 style="margin-top:22px;">Projects with a token to vest</h3>
+<p>Every new project faces the same question: can we see the team allocation locked? Today the answer is a multisig and a promise. A countable list, all reachable, each a single large lock.</p>
+</div>
+<div class="card card-teal">
+<p class="pill pill-amber">WEDGE TWO</p>
+<h3 style="margin-top:22px;">Streamers paying clippers by hand</h3>
+<p>These run today in Discord threads with manual tallies and sends. The pain is administrative, so the pitch is time saved. Smaller per campaign, but monthly — and they talk to each other.</p>
+</div>
+</div>
+<p class="lede" style="margin-top:24px; width:1560px;">Both start as founder-led outreach — the first ten customers are conversations.</p>
+</section>
+<section id="roadmap" class="dark tight" data-transition="fade">
+<p class="eyebrow">ROADMAP AND THE ASK</p>
+<h2>From preprod to mainnet</h2>
+<div class="rule"></div>
+<div class="split" style="gap:72px;">
+<div>
+<div class="row" style="gap:24px; align-items:flex-start;"><p class="mono" style="color:#1F9E8A; font-size:26px; width:40px;">01</p><p style="flex:1;"><b style="color:#F6F6F2;">Security review of the vesting core.</b> One validator surface, because all three products resolve to it — the gate before mainnet.</p></div>
+<div class="row" style="gap:24px; align-items:flex-start; margin-top:6px;"><p class="mono" style="color:#1F9E8A; font-size:26px; width:40px;">02</p><p style="flex:1;"><b style="color:#F6F6F2;">Agency splits and multi-attestor sign-off.</b> The start of the paid tier.</p></div>
+<div class="row" style="gap:24px; align-items:flex-start; margin-top:6px;"><p class="mono" style="color:#1F9E8A; font-size:26px; width:40px;">03</p><p style="flex:1;"><b style="color:#F6F6F2;">Automatic view counts.</b> Removes the last manual step from campaigns.</p></div>
+<div class="row" style="gap:24px; align-items:flex-start; margin-top:6px;"><p class="mono" style="color:#1F9E8A; font-size:26px; width:40px;">04</p><p style="flex:1;"><b style="color:#F6F6F2;">Mainnet, with the pause switch live.</b></p></div>
+</div>
+<div>
+<div class="card" style="border-color:#1F9E8A; padding:16px;">
+<h3 style="color:#F6F6F2;">The ask</h3>
+<p style="margin-top:12px;">The <b style="color:#F6F6F2;">$5,000 alwaystrue grant</b> to ship on mainnet — it pays for the security review and the first months of infrastructure.</p>
+</div>
+<div style="margin-top:8px;">
+<h3 style="color:#F6F6F2;">Team</h3>
+<p style="margin-top:12px;"><b style="color:#F6F6F2;">Kenneth Boateng</b> — protocol: Aiken validators, off-chain, deployment.<br><b style="color:#F6F6F2;">Kelvin Awuku-Boateng</b> — product: React dApp, wallet, campaign flows.</p>
+</div>
+</div>
+</div>
+</section>
+</body>
+</html>

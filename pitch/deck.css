@@ -128,3 +128,8 @@ table {
   animation: rise 420ms ease-out both;
   animation-delay: calc(var(--i) * 110ms);
 }
+
+/* ---------- tighter rhythm for dense slides ---------- */
+.tight h2 { font-size: 60px; }
+.tight .rule { margin: 16px 0; }
+.tight .eyebrow { margin-bottom: 18px; }

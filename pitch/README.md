@@ -8,15 +8,20 @@ the revenue model, unit economics, what is live, go-to-market, and the ask.
 
 | File | What it is |
 |---|---|
+| **`slotstream-pitch-deck.pdf`** | **The deck. Start here.** 10 pages, 1920×1080 |
+| `deck-print.html` | All ten slides in one standalone page, for a browser or to re-print |
 | `deck.json` | Slide order, sections, typefaces |
 | `deck.css` | Shared styles and the palette |
 | `slides/*.html` | One `<section>` per slide, named by slide id |
 
-These are **deck source**, not a standalone website: each slide is a fragment
-on a fixed 1920×1080 canvas, so opening one `.html` in a browser shows unstyled
-markup. The rendered deck lives as a Claude Slides artifact, which exports to
-PDF and PowerPoint. The paths inside `deck.json` (`project/deck.css`) are the
-artifact's own layout, where these files sit under `project/`.
+The individual files under `slides/` are **deck source**: each is a fragment on a
+fixed 1920×1080 canvas, so opening one alone in a browser shows unstyled markup.
+`deck-print.html` stitches them together with the stylesheet, and the PDF is that
+page rendered at 1920×1080 per page. To regenerate the PDF after editing a slide,
+rebuild `deck-print.html` and print it to PDF at that page size.
+
+The paths inside `deck.json` (`project/deck.css`) are the Claude Slides artifact's
+own layout, where these files sit under `project/`.
 
 **Speaker notes are in the `<aside>` at the end of each slide** — one per slide,
 with the argument to make out loud and the likely questions.
